@@ -235,11 +235,25 @@ export class VideoCarouselElement extends HTMLElement {
 			);
 		}
 
-		// Tick sound: preload the asset (if authored) and track the global mute
-		// preference. Mirrors the theme toggle wiring — the footer flips
+		// Tick sound: load the asset (if authored) on the first approach to the
+		// ruler — a hover, press, focus or key — not on connect, so a page that
+		// never touches the ruler never builds an AudioContext or fetches the
+		// sound. Hover and focus come before the press that ticks, so the buffer
+		// is usually decoded in time for the first one. Also track the global
+		// mute preference. Mirrors the theme toggle wiring — the footer flips
 		// `localStorage.sound` and dispatches `soundchange`; we refresh from it.
 		this.tickSrc = this.getAttribute("tick-src") ?? "";
-		if (this.tickSrc) loadTick(this.tickSrc);
+		if (this.tickSrc) {
+			const ruler = this.ruler;
+			const arm = ["pointerenter", "pointerdown", "focusin", "keydown"];
+			const onFirst = () => {
+				disarm();
+				loadTick(this.tickSrc);
+			};
+			const disarm = () => arm.forEach((t) => ruler.removeEventListener(t, onFirst));
+			arm.forEach((t) => ruler.addEventListener(t, onFirst));
+			this.listeners.push(disarm);
+		}
 		this.muted = this.readMuted();
 		const onSoundChange = () => {
 			this.muted = this.readMuted();

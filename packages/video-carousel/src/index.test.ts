@@ -119,8 +119,9 @@ Object.assign(globalThis, {
 });
 
 let ticks = 0;
+let loads = 0;
 mock.module("./tick-sound", () => ({
-	loadTick() {},
+	loadTick: () => void loads++,
 	resumeTick() {},
 	playTick: () => void ticks++,
 }));
@@ -420,6 +421,26 @@ describe("pressing the ruler", () => {
 		});
 		c.pointer("pointerup", CENTER + GAP);
 		expect(c.index()).toBe(1);
+	});
+});
+
+describe("the tick sound", () => {
+	test("loads on the first approach to the ruler, not on connect, and once", () => {
+		loads = 0;
+		const c = mount({ "tick-src": "tick.wav" });
+		expect(loads).toBe(0);
+		c.ruler.dispatchEvent(new Event("pointerenter"));
+		expect(loads).toBe(1);
+		c.pointer("pointerdown", CENTER);
+		c.ruler.dispatchEvent(new Event("keydown"));
+		expect(loads).toBe(1);
+	});
+
+	test("never loads without a tick-src", () => {
+		loads = 0;
+		const c = mount();
+		c.pointer("pointerdown", CENTER);
+		expect(loads).toBe(0);
 	});
 });
 
